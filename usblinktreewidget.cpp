@@ -6,6 +6,7 @@
 #include <QWidgetAction>
 
 #include "usblinktreewidget.h"
+#include "scripteditor.h"
 
 #include "core/usblink_queue.h"
 
@@ -109,6 +110,13 @@ void USBLinkTreeWidget::customContextMenuRequested(QPoint pos)
         QAction *action_download = new QAction(tr("Download"), menu);
         connect(action_download, SIGNAL(triggered()), this, SLOT(downloadEntry()));
         menu->addAction(action_download);
+
+        QAction *action_script = new QAction(tr("Script Editor"), menu);
+        const QString script_path = usblink_path_item(context_menu_item);
+        connect(action_script, &QAction::triggered, this, [this, script_path] {
+            (new ScriptEditor(script_path, this))->show();
+        });
+        menu->addAction(action_script);
     }
 
     connect(action_delete, SIGNAL(triggered()), this, SLOT(deleteEntry()));

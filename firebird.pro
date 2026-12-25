@@ -190,6 +190,7 @@ SOURCES += $$ASMCODE_IMPL \
     core/flash.cpp \
     core/emu.cpp \
     usblinktreewidget.cpp \
+    scripteditor.cpp \
     kitmodel.cpp \
     fbaboutdialog.cpp \
     dockwidget.cpp \
@@ -239,6 +240,8 @@ HEADERS += \
     core/usblink_queue.h \
     qtframebuffer.h \
     usblinktreewidget.h \
+    scripteditor.h \
+    luaxml.h \
     kitmodel.h \
     fbaboutdialog.h \
     dockwidget.h \

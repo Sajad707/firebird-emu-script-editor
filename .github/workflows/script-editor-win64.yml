@@ -1,0 +1,36 @@
+name: Script Editor (Windows x64)
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: recursive
+    - uses: jurplel/install-qt-action@v4
+      with:
+        version: '5.15.2'
+        arch: win64_mingw81
+        tools: 'tools_mingw,qt.tools.win64_mingw810'
+    - name: Build Firebird
+      run: |
+        $env:PATH = "$env:IQTA_TOOLS/mingw810_64/bin;$env:PATH"
+        mkdir build
+        cd build
+        qmake ..
+        mingw32-make -j4
+        mkdir firebird-emu
+        copy release/firebird-emu.exe firebird-emu/
+        windeployqt --qmldir=../qml --no-qmltooling firebird-emu/firebird-emu.exe
+    - name: Build tns tool
+      run: |
+        git clone https://github.com/dev1837457/rust-tns
+        cd rust-tns
+        git checkout 48a6f5e6a3d1002529c333c8b09fb20f917628fe
+        cargo build --release
+        copy target/release/tns.exe ../build/firebird-emu/
+    - uses: actions/upload-artifact@v4
+      with:
+        name: firebird-script-editor-win64
+        path: build/firebird-emu/
+        if-no-files-found: error
