@@ -6,16 +6,30 @@ Item {
     id: root
     property bool clickpad: Emu.clickpad()
 
-    // Switch between the two keypads
+    property bool confirm: false
+
+    Timer { id: timeout; interval: 4000; onTriggered: root.confirm = false }
+
+    // Switch between the two keypads. The OS only detects the keypad when it boots,
+    // so a running calculator is reset after a second, confirming click.
     NButton {
         id: toggle
         width: parent.width
         height: 20
-        text: root.clickpad ? "Clickpad (restart calculator after change)" : "Touchpad (restart calculator after change)"
+        text: root.confirm ? "Click again: reset (unsaved work is lost)"
+                           : (root.clickpad ? "Clickpad" : "Touchpad") + " (click to switch)"
         keymap_id: -1
         onClicked: {
+            if(Emu.isRunning && !root.confirm) {
+                root.confirm = true;
+                timeout.restart();
+                return;
+            }
+            root.confirm = false;
             Emu.setClickpad(!root.clickpad);
             root.clickpad = Emu.clickpad();
+            if(Emu.isRunning)
+                Emu.reset();
         }
     }
 

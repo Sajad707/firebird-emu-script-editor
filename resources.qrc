@@ -27,16 +27,6 @@
     </qresource>
     <qresource prefix="/qml">
         <file>qml/Keypad.qml</file>
-        <file>resources/keyimages/cp_left.png</file>
-        <file>resources/keyimages/cp_right.png</file>
-        <file>resources/keyimages/cp_up.png</file>
-        <file>resources/keyimages/cp_down.png</file>
-        <file>resources/keyimages/cp_switch.png</file>
-        <file>resources/keyimages/cp_wrench.png</file>
-        <file>resources/keyimages/cp_undo.png</file>
-        <file>resources/keyimages/cp_grab.png</file>
-        <file>resources/keyimages/cp_frac.png</file>
-        <file>resources/keyimages/cp_tmpl.png</file>
         <file>qml/Clickpad.qml</file>
         <file>qml/NAlphaButton.qml</file>
         <file>qml/NBigButton.qml</file>
@@ -78,6 +68,16 @@
         <file>i18n/pl_PL.qm</file>
     </qresource>
     <qresource prefix="/keyimages">
+        <file>resources/keyimages/cp_left.png</file>
+        <file>resources/keyimages/cp_right.png</file>
+        <file>resources/keyimages/cp_up.png</file>
+        <file>resources/keyimages/cp_down.png</file>
+        <file>resources/keyimages/cp_switch.png</file>
+        <file>resources/keyimages/cp_wrench.png</file>
+        <file>resources/keyimages/cp_undo.png</file>
+        <file>resources/keyimages/cp_grab.png</file>
+        <file>resources/keyimages/cp_frac.png</file>
+        <file>resources/keyimages/cp_tmpl.png</file>
         <file>resources/keyimages/questionmark.png</file>
         <file>resources/keyimages/catalog.png</file>
         <file>resources/keyimages/flag.png</file>
