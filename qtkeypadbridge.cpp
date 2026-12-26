@@ -155,6 +155,34 @@ void keyToKeypad(QKeyEvent *event)
         ,{Qt::Key_Return, keymap::enter}
     };
 
+    // PC keys for the Clickpad: positions in its matrix
+    static const QHash<int, int> ClickpadMap {
+        {Qt::Key_Escape, 73}, {Qt::Key_Tab, 75}, {Qt::Key_Backtab, 75}, {Qt::Key_Home, 69},
+        {Qt::Key_PageDown, 71}, {Qt::Key_PageUp, 69}, {Qt::Key_End, 67}, {Qt::Key_Clear, 67},
+        {Qt::Key_Insert, 62}, {Qt::Key_Backspace, 85}, {Qt::Key_Delete, 85}, {Qt::Key_Return, 1},
+        {Qt::Key_Enter, 1}, {Qt::Key_Space, 2}, {Qt::Key_Control, 86}, {Qt::Key_Shift, 64},
+        {Qt::Key_F1, 51}, {Qt::Key_F2, 49}, {Qt::Key_F3, 47}, {Qt::Key_F4, 62},
+        {Qt::Key_F5, 56}, {Qt::Key_F6, 71}, {Qt::Key_F7, 20}, {Qt::Key_F8, 31},
+        {Qt::Key_F9, 42}, {Qt::Key_F10, 66}, {Qt::Key_F11, 21}, {Qt::Key_F12, 9},
+        {Qt::Key_QuoteLeft, 3}, {Qt::Key_AsciiTilde, 3}, {Qt::Key_Period, 5}, {Qt::Key_Comma, 11},
+        {Qt::Key_ParenLeft, 60}, {Qt::Key_ParenRight, 58}, {Qt::Key_AsciiCircum, 53}, {Qt::Key_Slash, 45},
+        {Qt::Key_Asterisk, 34}, {Qt::Key_Minus, 23}, {Qt::Key_Underscore, 23}, {Qt::Key_Plus, 12},
+        {Qt::Key_Equal, 87}, {Qt::Key_Less, 65}, {Qt::Key_Greater, 54}, {Qt::Key_Bar, 74},
+        {Qt::Key_Apostrophe, 55}, {Qt::Key_QuoteDbl, 44}, {Qt::Key_Colon, 33}, {Qt::Key_Question, 22},
+        {Qt::Key_At, 42}, {Qt::Key_0, 7}, {Qt::Key_1, 18}, {Qt::Key_2, 16},
+        {Qt::Key_3, 14}, {Qt::Key_4, 29}, {Qt::Key_5, 27}, {Qt::Key_6, 25},
+        {Qt::Key_7, 40}, {Qt::Key_8, 38}, {Qt::Key_9, 36}, {Qt::Key_A, 72},
+        {Qt::Key_B, 70}, {Qt::Key_C, 68}, {Qt::Key_D, 63}, {Qt::Key_E, 61},
+        {Qt::Key_F, 59}, {Qt::Key_G, 57}, {Qt::Key_H, 52}, {Qt::Key_I, 50},
+        {Qt::Key_J, 48}, {Qt::Key_K, 46}, {Qt::Key_L, 41}, {Qt::Key_M, 39},
+        {Qt::Key_N, 37}, {Qt::Key_O, 35}, {Qt::Key_P, 30}, {Qt::Key_Q, 28},
+        {Qt::Key_R, 26}, {Qt::Key_S, 24}, {Qt::Key_T, 19}, {Qt::Key_U, 17},
+        {Qt::Key_V, 15}, {Qt::Key_W, 13}, {Qt::Key_X, 8}, {Qt::Key_Y, 6},
+        {Qt::Key_Z, 4}, {Qt::Key_Return | ALT, 0}, {Qt::Key_Enter | ALT, 0}, {Qt::Key_P | ALT, 21},
+        {Qt::Key_T | ALT, 10}, {Qt::Key_E | ALT, 32}, {Qt::Key_I | ALT, 43}, {Qt::Key_M | ALT, 71},
+        {Qt::Key_V | ALT, 62}, {Qt::Key_C | ALT, 56}, {Qt::Key_F | ALT, 66}, {Qt::Key_Minus | ALT, 3},
+    };
+
     // Ignore autorepeat, calc os must handle it on it's own
     if (event->isAutoRepeat())
         return;
@@ -196,86 +224,62 @@ void keyToKeypad(QKeyEvent *event)
                 mkey |= ALT; // Compose alt into the unused bit of the keycode
         }
 
-        auto translated = QtKeyMap.find(mkey);
+        int id = -1;
+        if (keypad_clickpad && ClickpadMap.contains(mkey))
+            id = KEYPAD_RAW_BASE + ClickpadMap.value(mkey);
+        else if (QtKeyMap.contains(mkey))
+            id = QtKeyMap.value(mkey);
 
-        if (translated != QtKeyMap.end())
+        if (id >= 0)
         {
-            pressed_keys.insert(vkey, *translated);
-            setKeypad(*translated, true);
+            pressed_keys.insert(vkey, id);
+            setKeypad(id, true);
         }
+    }
+}
+
+// Arrow keys as touchpad positions: (0/0) is top left
+static int held_arrow = 0;
+
+static bool arrowPosition(int key, float &x, float &y)
+{
+    x = y = .5f;
+    switch(key)
+    {
+    case Qt::Key_Up: y = 0; return true;
+    case Qt::Key_Down: y = 1; return true;
+    case Qt::Key_Left: x = 0; return true;
+    case Qt::Key_Right: x = 1; return true;
+    default: return false;
     }
 }
 
 void QtKeypadBridge::keyPressEvent(QKeyEvent *event)
 {
-    Qt::Key key = static_cast<Qt::Key>(event->key());
+    float x, y;
+    if(!arrowPosition(event->key(), x, y))
+        return keyToKeypad(event);
 
-    switch(key)
-    {
-    case Qt::Key_Down:
-        keypad.touchpad_x = TOUCHPAD_X_MAX / 2;
-        keypad.touchpad_y = 0;
-        break;
-    case Qt::Key_Up:
-        keypad.touchpad_x = TOUCHPAD_X_MAX / 2;
-        keypad.touchpad_y = TOUCHPAD_Y_MAX;
-        break;
-    case Qt::Key_Left:
-        keypad.touchpad_y = TOUCHPAD_Y_MAX / 2;
-        keypad.touchpad_x = 0;
-        break;
-    case Qt::Key_Right:
-        keypad.touchpad_y = TOUCHPAD_Y_MAX / 2;
-        keypad.touchpad_x = TOUCHPAD_X_MAX;
-        break;
-    default:
-        keyToKeypad(event);
-
+    if(event->isAutoRepeat())
         return;
-    }
 
-    keypad.touchpad_contact = keypad.touchpad_down = true;
+    held_arrow = event->key();
+    ::touchpad_set_state(x, y, true, true);
     the_qml_bridge->touchpadStateChanged();
-    keypad.kpc.gpio_int_active |= 0x800;
-
-    keypad_int_check();
 }
 
 void QtKeypadBridge::keyReleaseEvent(QKeyEvent *event)
 {
-    Qt::Key key = static_cast<Qt::Key>(event->key());
+    float x, y;
+    if(!arrowPosition(event->key(), x, y))
+        return keyToKeypad(event);
 
-    switch(key)
-    {
-    case Qt::Key_Down:
-        if(keypad.touchpad_x == TOUCHPAD_X_MAX / 2
-            && keypad.touchpad_y == 0)
-            keypad.touchpad_contact = keypad.touchpad_down = false;
-        break;
-    case Qt::Key_Up:
-        if(keypad.touchpad_x == TOUCHPAD_X_MAX / 2
-            && keypad.touchpad_y == TOUCHPAD_Y_MAX)
-            keypad.touchpad_contact = keypad.touchpad_down = false;
-        break;
-    case Qt::Key_Left:
-        if(keypad.touchpad_y == TOUCHPAD_Y_MAX / 2
-            && keypad.touchpad_x == 0)
-            keypad.touchpad_contact = keypad.touchpad_down = false;
-        break;
-    case Qt::Key_Right:
-        if(keypad.touchpad_y == TOUCHPAD_Y_MAX / 2
-            && keypad.touchpad_x == TOUCHPAD_X_MAX)
-            keypad.touchpad_contact = keypad.touchpad_down = false;
-        break;
-    default:
-        keyToKeypad(event);
-
+    if(event->isAutoRepeat() || event->key() != held_arrow)
         return;
-    }
 
+    held_arrow = 0;
+    ::touchpad_set_state(.5f, .5f, false, false);
     the_qml_bridge->touchpadStateChanged();
-    keypad.kpc.gpio_int_active |= 0x800;
-    keypad_int_check();
 }
 
 bool QtKeypadBridge::eventFilter(QObject *obj, QEvent *event)
@@ -293,6 +297,11 @@ bool QtKeypadBridge::eventFilter(QObject *obj, QEvent *event)
             setKeypad(calc_key, false);
 
         pressed_keys.clear();
+        if(held_arrow)
+        {
+            held_arrow = 0;
+            ::touchpad_set_state(.5f, .5f, false, false);
+        }
         return false;
     }
     else

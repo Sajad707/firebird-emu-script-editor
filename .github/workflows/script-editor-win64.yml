@@ -29,6 +29,15 @@ jobs:
         git checkout 48a6f5e6a3d1002529c333c8b09fb20f917628fe
         cargo build --release
         copy target/release/tns.exe ../build/firebird-emu/
+    - name: Build luac (Check Syntax)
+      run: |
+        $env:PATH = "$env:IQTA_TOOLS/mingw810_64/bin;$env:PATH"
+        curl.exe -sSfLo lua.tar.gz http://archive.ubuntu.com/ubuntu/pool/universe/l/lua5.1/lua5.1_5.1.5.orig.tar.gz
+        if ((Get-FileHash lua.tar.gz).Hash -ne "2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333") { throw "bad Lua download" }
+        tar -xzf lua.tar.gz
+        cd lua-5.1.5/src
+        $src = Get-ChildItem *.c | Where-Object Name -ne "lua.c" | ForEach-Object Name
+        gcc -O2 -s -static -o ../../build/firebird-emu/luac.exe $src
     - uses: actions/upload-artifact@v4
       with:
         name: firebird-script-editor-win64
