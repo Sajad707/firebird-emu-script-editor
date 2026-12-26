@@ -11,6 +11,10 @@ GridLayout {
     width: 600
     height: 800
 
+    // Which keypad is shown, and the background color that goes with it
+    property bool clickpad: Emu.clickpad()
+    property color keypadColor: keypad.item ? keypad.item.color : "#222"
+
     columns: 2
     columnSpacing: 0
     rowSpacing: 0
@@ -37,31 +41,66 @@ GridLayout {
         }
     }
 
-    Flickable {
+    // Keypad and switch, scaled so that everything is visible at once
+    Rectangle {
         id: controls
 
         Layout.fillHeight: true
         Layout.fillWidth: true
-        Layout.preferredHeight: contentHeight
-        Layout.maximumHeight: contentHeight
         Layout.columnSpan: 2
-
-        boundsBehavior: Flickable.StopAtBounds
-        flickableDirection: Flickable.VerticalFlick
-
-        contentWidth: parent.width
-        contentHeight: keypad.height*controls.width/keypad.width + iosmargin.height
+        color: mobileui.keypadColor
         clip: true
-        pixelAligned: true
 
-        Keypad {
+        property real keypadScale: keypad.width > 0 && keypad.height > 0
+            ? Math.max(0, Math.min(width / keypad.width, (height - keypadSwitch.height - iosmargin.height) / keypad.height))
+            : 1
+
+        Loader {
             id: keypad
-            transform: Scale { origin.x: 0; origin.y: 0; xScale: controls.width/keypad.width; yScale: controls.width/keypad.width }
+            source: mobileui.clickpad ? "Clickpad.qml" : "Keypad.qml"
+            x: (controls.width - width * controls.keypadScale) / 2
+            transform: Scale { xScale: controls.keypadScale; yScale: controls.keypadScale }
+        }
+
+        // Switch between Touchpad and Clickpad. The OS detects the keypad when it boots.
+        Rectangle {
+            id: keypadSwitch
+            property bool confirm: false
+
+            y: keypad.height*controls.keypadScale
+            width: controls.width
+            height: 30
+            color: "#223"
+
+            Text {
+                anchors.centerIn: parent
+                color: "white"
+                text: keypadSwitch.confirm ? "Tap again: reset (unsaved work is lost)"
+                                           : (mobileui.clickpad ? "Clickpad" : "Touchpad") + " (tap to switch)"
+            }
+
+            Timer { id: confirmTimeout; interval: 4000; onTriggered: keypadSwitch.confirm = false }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    if(Emu.isRunning && !keypadSwitch.confirm) {
+                        keypadSwitch.confirm = true;
+                        confirmTimeout.restart();
+                        return;
+                    }
+                    keypadSwitch.confirm = false;
+                    Emu.setClickpad(!mobileui.clickpad);
+                    mobileui.clickpad = Emu.clickpad();
+                    if(Emu.isRunning)
+                        Emu.reset();
+                }
+            }
         }
 
         Rectangle {
             id: iosmargin
-            color: keypad.color
+            color: mobileui.keypadColor
 
             anchors {
                 left: parent.left
@@ -72,13 +111,6 @@ GridLayout {
             // This is needed to avoid opening the control center
             height: Qt.platform.os === "ios" ? 20 : 0
         }
-    }
-
-    Rectangle {
-        Layout.fillHeight: true
-        Layout.fillWidth: true
-        Layout.columnSpan: 2
-        color: keypad.color
     }
 
     states: [ State {
@@ -99,7 +131,7 @@ GridLayout {
         /* Keypad fills right side, as wide as needed */
         PropertyChanges {
             target: controls
-            Layout.minimumWidth: Math.floor(keypad.width/keypad.height * (mobileui.height - iosmargin.height))
+            Layout.minimumWidth: Math.floor(Math.min(mobileui.width / 2, keypad.width/keypad.height * (mobileui.height - iosmargin.height - keypadSwitch.height)))
             Layout.maximumWidth: Layout.minimumWidth
             Layout.fillHeight: true
             Layout.columnSpan: 1

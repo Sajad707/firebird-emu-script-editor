@@ -5,7 +5,7 @@ import Firebird.Emu 1.0
 // pos is the key's place in the Clickpad matrix (row * 11 + column).
 Rectangle {
     width: 265
-    height: 370
+    height: 350
     color: "#444"
 
     // Second functions (with ctrl), printed above the keys

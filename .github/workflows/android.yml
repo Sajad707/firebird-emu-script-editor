@@ -1,76 +1,53 @@
 name: Build for Android
 
-# Controls when the action will run. Triggers the workflow on push or pull request
-# events but only for the master branch
-on:
-  push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
+on: [push, workflow_dispatch]
 
 jobs:
   build:
-    runs-on: ubuntu-20.04
-
+    runs-on: ubuntu-22.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
-          submodules: 'recursive'
+          submodules: recursive
 
-      - name: Set up JDK 8
-        uses: actions/setup-java@v3
+      - name: Install Android platform
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-29" "build-tools;29.0.2"
+
+      # The Gradle version of Qt 5.15.2 needs Java 8
+      - uses: actions/setup-java@v4
         with:
           java-version: 8
           distribution: temurin
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@7c5672355aaa8fde5f97a91aa9a99616d1ace6bc # v2
-
-      - uses: nttld/setup-ndk@8c3b609ff4d54576ea420551943fd34b4d03b0dc # v1
-        id: setup-ndk
+      - uses: nttld/setup-ndk@v1
+        id: ndk
         with:
-          # Newer doesn't work with Qt 5.15: https://bugreports.qt.io/browse/QTBUG-104580
-          ndk-version: r21
+          ndk-version: r21e
           add-to-path: false
 
-      - name: Install Qt
-        uses: jurplel/install-qt-action@43ec12788e42f375acfcb2cec059edfb9572fbaa # v3
+      - uses: jurplel/install-qt-action@v4
         with:
           version: '5.15.2'
-          host: 'linux'
-          target: 'android'
-          arch: 'android'
-          cache: true
+          host: linux
+          target: android
+          arch: android
 
-      - name: Build firebird
+      - name: Build APK
         env:
-          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
-          ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
         run: |
           mkdir build
           cd build
           qmake .. ANDROID_ABIS="arm64-v8a armeabi-v7a"
           make -j4 apk_install_target
+          sed -i 's/"sdkBuildToolsRevision": *"[^"]*"/"sdkBuildToolsRevision": "29.0.2"/' android-firebird-emu-deployment-settings.json
+          androiddeployqt --input android-firebird-emu-deployment-settings.json --output android-build --android-platform android-29 --apk firebird-emu.apk
 
-      - name: Pack APK
-        env:
-          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
-          ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
-          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
-          ANDROID_KEYSTORE_PWD: ${{ secrets.ANDROID_KEYSTORE_PWD }}
-        run: |
-          cd build
-          if [ -n "$ANDROID_KEYSTORE_PWD" ]; then
-            echo "$ANDROID_KEYSTORE" | base64 -d > keystore.jks
-            androiddeployqt --input android-firebird-emu-deployment-settings.json --output android-build --apk firebird-emu.apk --sign keystore.jks firebirdemugh --storepass "$ANDROID_KEYSTORE_PWD"
-          else
-            androiddeployqt --input android-firebird-emu-deployment-settings.json --output android-build --apk firebird-emu.apk
-          fi
-
-      - name: Upload zip
-        uses: actions/upload-artifact@v3
+      - uses: actions/upload-artifact@v4
         with:
-            name: firebird-emu-android
-            path: build/firebird-emu.apk
-            if-no-files-found: error
+          name: firebird-emu-android
+          path: build/firebird-emu.apk
+          if-no-files-found: error
