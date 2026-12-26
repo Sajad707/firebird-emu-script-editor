@@ -25,6 +25,7 @@ QMLBridge::QMLBridge(QObject *parent) : QObject(parent)
 {
     assert(the_qml_bridge == nullptr);
     the_qml_bridge = this;
+    keypad_clickpad = settings.value(QStringLiteral("clickpad"), false).toBool();
 
     //Migrate old settings
     if(settings.contains(QStringLiteral("usbdir")) && !settings.contains(QStringLiteral("usbdirNew")))
@@ -250,6 +251,17 @@ QString QMLBridge::getVersion()
     #define STRINGIFYMAGIC(x) #x
     #define STRINGIFY(x) STRINGIFYMAGIC(x)
     return QStringLiteral(STRINGIFY(FB_VERSION));
+}
+
+bool QMLBridge::clickpad()
+{
+    return keypad_clickpad;
+}
+
+void QMLBridge::setClickpad(bool enabled)
+{
+    keypad_clickpad = enabled;
+    settings.setValue(QStringLiteral("clickpad"), enabled);
 }
 
 void QMLBridge::setButtonState(int id, bool state)

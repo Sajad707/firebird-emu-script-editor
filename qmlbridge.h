@@ -79,6 +79,8 @@ public:
 
     KitModel *getKitModel() { return &kit_model; }
     Q_INVOKABLE void setButtonState(int id, bool state);
+    Q_INVOKABLE bool clickpad();
+    Q_INVOKABLE void setClickpad(bool enabled);
 
     // Coordinates: (0/0) = top left (1/1) = bottom right
     Q_INVOKABLE void setTouchpadState(qreal x, qreal y, bool contact, bool down);

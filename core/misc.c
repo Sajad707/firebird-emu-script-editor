@@ -813,7 +813,7 @@ static uint16_t adc_read_channel(int n) {
         // A value from 0 to 20 indicates normal TI-Nspire keypad.
         // A value from 21 to 42 indicates TI-84+ keypad.
         // A value around 73 indicates a TI-Nspire with touchpad
-        return 73;
+        return keypad_clickpad ? 10 : 73;
     } else {
         return 930;
     }

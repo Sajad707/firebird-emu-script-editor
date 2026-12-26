@@ -26,7 +26,8 @@ Rectangle {
         if(!pressed)
             fixed = false;
 
-        Emu.setButtonState(keymap_id, pressed);
+        if(keymap_id >= 0)
+            Emu.setButtonState(keymap_id, pressed);
     }
 
     Connections {

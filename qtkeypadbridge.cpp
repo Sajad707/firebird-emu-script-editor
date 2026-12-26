@@ -11,7 +11,6 @@ QtKeypadBridge qt_keypad_bridge;
 void setKeypad(unsigned int keymap_id, bool state)
 {
     int col = keymap_id % KEYPAD_COLS, row = keymap_id / KEYPAD_COLS;
-    assert(row < KEYPAD_ROWS);
     //assert(col < KEYPAD_COLS); Not needed.
 
     ::keypad_set_key(row, col, state);

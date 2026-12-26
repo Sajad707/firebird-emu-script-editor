@@ -62,6 +62,10 @@ bool keypad_suspend(emu_snapshot *snapshot);
 bool keypad_resume(const emu_snapshot *snapshot);
 #define KEYPAD_ROWS 8
 #define KEYPAD_COLS 11
+// Which keypad is attached. The OS detects it at boot.
+extern bool keypad_clickpad;
+// ids >= KEYPAD_RAW_BASE are matrix positions that are used as they are
+#define KEYPAD_RAW_BASE 100
 void keypad_set_key(int row, int col, bool state);
 void keypad_int_check();
 void keypad_on_pressed();

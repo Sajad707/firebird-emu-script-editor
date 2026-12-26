@@ -100,7 +100,7 @@ static void keypad_scan_event(int index) {
     // Touchpad and CX keypads don't actually handle the On key,
     // that's done by the PMU. Its state is tracked in key_map though,
     // so mask it out.
-    if(keypad.kpc.current_row == 0)
+    if(keypad.kpc.current_row == 0 && !keypad_clickpad)
         row |= (1 << 9);
 
     if (emulate_cx)
@@ -417,9 +417,24 @@ bool keypad_resume(const emu_snapshot *snapshot)
     return snapshot_read(snapshot, &keypad, sizeof(keypad));
 }
 
+// PC keys and the host bridges use Touchpad ids, this maps them to the Clickpad
+static const signed char clickpad_map[88] = {0,1,-1,3,2,4,6,7,22,69,-1,8,13,15,14,17,19,24,18,21,51,31,26,28,30,25,35,37,39,29,32,42,-1,41,46,48,36,50,52,57,40,45,20,-1,59,61,63,-1,68,70,72,87,34,53,-1,-1,62,23,58,5,60,27,56,-1,85,-1,66,-1,12,-1,16,71,38,73,-1,75,-1,-1,-1,-1,-1,-1,-1,-1,-1,64,86,11};
+
+bool keypad_clickpad = false;
+
 void keypad_set_key(int row, int col, bool state)
 {
     std::lock_guard<std::recursive_mutex> lg(keypad_mut);
+
+    int id = row * KEYPAD_COLS + col;
+    if(id >= KEYPAD_RAW_BASE)
+        id -= KEYPAD_RAW_BASE;
+    else if(keypad_clickpad && id < 88)
+        id = clickpad_map[id];
+    if(id < 0)
+        return;
+    row = id / KEYPAD_COLS;
+    col = id % KEYPAD_COLS;
 
     assert(row < KEYPAD_ROWS);
     assert(col < KEYPAD_COLS);
@@ -436,6 +451,18 @@ void keypad_set_key(int row, int col, bool state)
 void touchpad_set_state(float x, float y, bool contact, bool down)
 {
     std::lock_guard<std::recursive_mutex> lg(keypad_mut);
+    if(keypad_clickpad)
+    {
+        // Clickpad: up 77, right 79, down 81, left 83, click 67
+        for(int id : {77, 79, 81, 83, 67})
+            keypad.key_map[id / KEYPAD_COLS] &= ~(1 << (id % KEYPAD_COLS));
+        if(down)
+        {
+            int id = y < .3f ? 77 : y > .7f ? 81 : x < .3f ? 83 : x > .7f ? 79 : 67;
+            keypad.key_map[id / KEYPAD_COLS] |= 1 << (id % KEYPAD_COLS);
+        }
+        return;
+    }
     if(contact || down)
     {
         int new_x = x * TOUCHPAD_X_MAX,
