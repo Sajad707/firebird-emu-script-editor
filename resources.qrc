@@ -57,6 +57,7 @@
         <file>qml/MobileUIConfig.qml</file>
         <file>qml/MobileUIFront.qml</file>
         <file>qml/MobileUIDrawer.qml</file>
+        <file>qml/FilesPage.qml</file>
         <file>qml/DrawerButton.qml</file>
         <file>qml/Firebird/UIComponents/VerticalSwipeBar.qml</file>
         <file>qml/FlashDialog.qml</file>

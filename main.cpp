@@ -4,6 +4,7 @@
 #include <QApplication>
 #include "mainwindow.h"
 #endif
+#include "doctool.h"
 #include <QTranslator>
 
 #include <QWindow>
@@ -115,6 +116,12 @@ int main(int argc, char **argv)
     // Register QMLBridge for Keypad<->Emu communication
     qmlRegisterSingletonType<QMLBridge>("Firebird.Emu", 1, 0, "Emu", [](QQmlEngine *, QJSEngine *) -> QObject* {
         return the_qml_bridge;
+    });
+    // File transfer and Script Editor of the mobile interface
+    qmlRegisterSingletonType<DocTool>("Firebird.Emu", 1, 0, "Docs", [](QQmlEngine *, QJSEngine *) -> QObject* {
+        static DocTool docs;
+        QQmlEngine::setObjectOwnership(&docs, QQmlEngine::CppOwnership);
+        return &docs;
     });
     // Register QtFramebuffer for QML display
     qmlRegisterType<QMLFramebuffer>("Firebird.Emu", 1, 0, "EmuScreen");

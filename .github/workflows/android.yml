@@ -43,8 +43,26 @@ jobs:
           cd build
           qmake .. ANDROID_ABIS="arm64-v8a armeabi-v7a"
           make -j4 apk_install_target
+          # Script Editor tools: Android only runs programs from the native library directory
+          TOOLS="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+          git clone https://github.com/dev1837457/rust-tns ../rust-tns
+          git -C ../rust-tns checkout 48a6f5e6a3d1002529c333c8b09fb20f917628fe
+          curl -sSfLo lua.tar.gz http://archive.ubuntu.com/ubuntu/pool/universe/l/lua5.1/lua5.1_5.1.5.orig.tar.gz
+          echo "2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333  lua.tar.gz" | sha256sum -c
+          tar -xzf lua.tar.gz
+          for abi in "arm64-v8a aarch64-linux-android aarch64-linux-android21-clang" "armeabi-v7a armv7-linux-androideabi armv7a-linux-androideabi21-clang"; do
+            set -- $abi
+            mkdir -p android-build/libs/$1
+            var="CARGO_TARGET_$(echo $2 | tr 'a-z-' 'A-Z_')_LINKER"
+            env "$var=$TOOLS/$3" cargo build --release --manifest-path ../rust-tns/Cargo.toml --target $2
+            cp ../rust-tns/target/$2/release/tns android-build/libs/$1/libtns.so
+            "$TOOLS/$3" -O2 -s -o android-build/libs/$1/libluac.so $(ls lua-5.1.5/src/*.c | grep -v '/lua.c$') -lm
+          done
           sed -i 's/"sdkBuildToolsRevision": *"[^"]*"/"sdkBuildToolsRevision": "29.0.2"/' android-firebird-emu-deployment-settings.json
           androiddeployqt --input android-firebird-emu-deployment-settings.json --output android-build --android-platform android-29 --apk firebird-emu.apk
+          # Fail if the tools are missing from the package
+          for f in libtns.so libluac.so; do unzip -l firebird-emu.apk | grep -q "lib/arm64-v8a/$f"; done
 
       - uses: actions/upload-artifact@v4
         with:

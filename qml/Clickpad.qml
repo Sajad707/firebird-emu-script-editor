@@ -9,16 +9,24 @@ Rectangle {
     color: "#444"
 
     // Second functions (with ctrl), printed above the keys
-    property var labels: ({64: "CAPS", 62: "sto▸", 60: "[ ]", 58: "{ }", 56: "∞β°", 85: "clear", 53: "ⁿ√x", 51: "sin⁻¹", 49: "cos⁻¹", 47: "tan⁻¹", 42: "√", 31: "log", 20: "ln", 9: "off", 3: "ans", 1: "≈"})
+    property var labels: ({64: "CAPS", 62: "sto→", 60: "[ ]", 58: "{ }", 56: "∞β°", 85: "clear", 53: "ⁿ√x", 51: "sin⁻¹", 49: "cos⁻¹", 47: "tan⁻¹", 42: "√", 31: "log", 20: "ln", 9: "off", 3: "ans", 1: "≈"})
     property var icons: ({73: "cp_undo", 75: "cp_switch", 69: "cp_wrench", 71: "context_menu", 45: "cp_frac", 34: "cp_tmpl", 23: "contrast_minus", 12: "contrast_plus"})
 
     // Navigation ring
     Rectangle { x: 85; y: 13; width: 96; height: 96; radius: 48; color: "#ddd" }
     Repeater {
-        model: [["▲",77,119,15], ["▼",81,119,89], ["◀",83,82,52], ["▶",79,156,52], ["click",67,119,52]]
+        model: [["▲",77,119,15], ["▼",81,119,89], ["",83,82,52], ["",79,156,52], ["click",67,119,52]]
         NButton {
             x: modelData[2]; y: modelData[3]; width: 28; height: 18
             text: modelData[0]; keymap_id: 100 + modelData[1]
+            Text {
+                anchors.centerIn: parent
+                visible: modelData[0] === ""
+                text: "▲"
+                rotation: modelData[1] === 79 ? 90 : -90
+                color: "white"
+                font.pixelSize: 11
+            }
         }
     }
 

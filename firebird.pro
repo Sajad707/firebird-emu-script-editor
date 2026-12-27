@@ -191,6 +191,7 @@ SOURCES += $$ASMCODE_IMPL \
     core/emu.cpp \
     usblinktreewidget.cpp \
     scripteditor.cpp \
+    doctool.cpp \
     kitmodel.cpp \
     fbaboutdialog.cpp \
     dockwidget.cpp \
@@ -241,6 +242,7 @@ HEADERS += \
     qtframebuffer.h \
     usblinktreewidget.h \
     scripteditor.h \
+    doctool.h \
     luaxml.h \
     kitmodel.h \
     fbaboutdialog.h \

@@ -69,10 +69,11 @@ GridLayout {
 
             y: keypad.height*controls.keypadScale
             width: controls.width
-            height: 30
+            height: switchText.implicitHeight * 1.6
             color: "#223"
 
             Text {
+                id: switchText
                 anchors.centerIn: parent
                 color: "white"
                 text: keypadSwitch.confirm ? "Tap again: reset (unsaved work is lost)"

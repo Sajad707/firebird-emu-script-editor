@@ -131,6 +131,18 @@ Rectangle {
             }
 
             DrawerButton {
+                id: filesButton
+
+                title: qsTr("File Transfer")
+                icon: "qrc:/icons/resources/icons/media-floppy.png"
+
+                onClicked: {
+                    closeDrawer();
+                    filesLoader.active = true;
+                }
+            }
+
+            DrawerButton {
                 id: configButton
 
                 title: qsTr("Configuration")

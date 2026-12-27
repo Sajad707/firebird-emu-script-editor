@@ -50,6 +50,13 @@ ApplicationWindow {
     }
 
     onClosing: {
+        // The back button first leaves the Script Editor and File Transfer
+        if(filesLoader.active) {
+            close.accepted = false;
+            filesLoader.item.back();
+            return;
+        }
+
         if(!Emu.isRunning || !Emu.suspendOnClose || ignoreSuspendOnClose)
             return;
 
@@ -110,6 +117,20 @@ ApplicationWindow {
                         Emu.setPaused(false);
                 break;
             }
+        }
+    }
+
+    Loader {
+        id: filesLoader
+        anchors.fill: parent
+        z: 2
+        active: false
+        source: "FilesPage.qml"
+
+        Connections {
+            target: filesLoader.item
+            ignoreUnknownSignals: true
+            onClosed: filesLoader.active = false
         }
     }
 
