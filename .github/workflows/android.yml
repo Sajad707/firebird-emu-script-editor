@@ -44,7 +44,9 @@ jobs:
           qmake .. ANDROID_ABIS="arm64-v8a armeabi-v7a"
           make -j4 apk_install_target
           # Script Editor tools: Android only runs programs from the native library directory
-          TOOLS="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          # Current Rust needs NDK r23 or newer, Qt 5.15.2 itself is still built with r21e
+          TOOLS="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$TOOLS/aarch64-linux-android21-clang"
           rustup target add aarch64-linux-android armv7-linux-androideabi
           git clone https://github.com/dev1837457/rust-tns ../rust-tns
           git -C ../rust-tns checkout 48a6f5e6a3d1002529c333c8b09fb20f917628fe
@@ -55,7 +57,7 @@ jobs:
             set -- $abi
             mkdir -p android-build/libs/$1
             var="CARGO_TARGET_$(echo $2 | tr 'a-z-' 'A-Z_')_LINKER"
-            env "$var=$TOOLS/$3" cargo build --release --manifest-path ../rust-tns/Cargo.toml --target $2
+            env "$var=$TOOLS/$3" cargo build --release -p tns --manifest-path ../rust-tns/Cargo.toml --target $2
             cp ../rust-tns/target/$2/release/tns android-build/libs/$1/libtns.so
             "$TOOLS/$3" -O2 -s -o android-build/libs/$1/libluac.so $(ls lua-5.1.5/src/*.c | grep -v '/lua.c$') -lm
           done
